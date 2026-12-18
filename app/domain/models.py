@@ -12,8 +12,8 @@ KNOWN_GAPS = frozenset({"EED", "GSD", "BCS-E"})
 
 @dataclass(frozen=True)
 class ContactPrefs:
-    phone: bool
-    sms: bool
+    phone: bool | None  # None = channel preference not supplied (v2 has none)
+    sms: bool | None
     do_not_contact: bool
 
 
@@ -34,6 +34,8 @@ class MemberRecord:
     last_contact_outcome: str | None
     contact_prefs: ContactPrefs
     deceased_date: str | None
+    source_updated_at: str | None = None  # ISO-8601 UTC; v2 only
+    schema_version: int = 1
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -142,6 +144,8 @@ class GoldenMember:
     data_quality_flags: list[str] = field(default_factory=list)
     recent_claims: list[ClaimRecord] = field(default_factory=list)
     priority: PriorityResult | None = None
+    # field -> {"source": member_id, "schema_version": n}: which record won each field
+    field_sources: dict[str, dict] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         d = asdict(self)

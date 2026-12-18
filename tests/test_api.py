@@ -28,9 +28,10 @@ def test_real_files_load_and_replay_is_a_noop(client, container):
     replay = container.seeder.seed("sunfield", DATA_DIR)
     assert all(r.status == "duplicate_batch" for r in replay)
     assert golden_snapshot(container) == before and counts(client) == stats
-    # 115 source rows; 3 nickname duplicate pairs (Jon/Jonathan, Alex/Alejandro, Lupe/Guadalupe)
-    assert stats["source_records"] == 115 and stats["golden_members"] == 112
-    assert stats["merged_clusters"] == 3
+    # v1: 115 rows, 3 nickname pairs merged -> 112. v2: 8 rows, 1 exact duplicate -> 7 new;
+    # 5 reuse a v1 id for a different person + 1 new member -> 6 new goldens.
+    assert stats["source_records"] == 122 and stats["golden_members"] == 118
+    assert stats["merged_clusters"] == 3 and stats["review_queue"] == 5
 
 
 def test_overlapping_page_does_not_double_count(client):

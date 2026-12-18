@@ -16,6 +16,10 @@ class Validator(Protocol[T_co]):
     def validate(self, raw: object) -> ValidationResult[T_co]: ...
 
 
+def _opt_bool(value) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
 def _blank(value) -> bool:
     return value is None or (isinstance(value, str) and value.strip() == "")
 
@@ -100,7 +104,7 @@ class MemberValidator:
             open_gaps=open_gaps,
             last_contact_at=last_contact.isoformat() if last_contact else None,
             last_contact_outcome=raw.get("last_contact_outcome"),
-            contact_prefs=ContactPrefs(bool(prefs.get("phone")), bool(prefs.get("sms")),
+            contact_prefs=ContactPrefs(_opt_bool(prefs.get("phone")), _opt_bool(prefs.get("sms")),
                                        prefs["do_not_contact"]),
             deceased_date=deceased.isoformat() if deceased else None,
         ), (), tuple(flags))
