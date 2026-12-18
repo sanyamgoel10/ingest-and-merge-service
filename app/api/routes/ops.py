@@ -1,10 +1,16 @@
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
 from app.api.dependencies import get_container
 from app.container import Container
 
 router = APIRouter(tags=["ops"])
+
+
+@router.get("/", include_in_schema=False)
+def root():
+    """Send people opening the bare URL to the interactive API docs."""
+    return RedirectResponse("/docs")
 
 
 @router.get("/health")

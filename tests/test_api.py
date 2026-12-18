@@ -103,6 +103,8 @@ def test_logs_contain_no_member_data(client, container, caplog):
 
 
 def test_health_ready_admin(client):
+    root = client.get("/", follow_redirects=False)
+    assert root.status_code == 307 and root.headers["location"] == "/docs"
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get("/ready").status_code == 200
     assert client.get("/admin").status_code == 401
