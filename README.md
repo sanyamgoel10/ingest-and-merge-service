@@ -136,6 +136,27 @@ via env; HTTP Basic for the admin view. Simple, and enough for a sandbox.
 - `create_all` instead of migrations (Alembic); API keys in env, not hashed in a table; no rate limiting.
 - Single web instance; the in-process lock plus Postgres advisory lock serialize writes per tenant.
 
+## Corvana feed v2 cutover
+
+Both formats are ingested side by side, even mixed in one page (`data` or `records`
+envelope; each row routed by its own `schema_version`). `MemberV2Adapter` maps v2 fields onto
+the v1 shape so both pass the same validation rules; `consent.outreach_status` maps to
+`do_not_contact` (`revoked` = true; anything else quarantines).
+
+- **Event time:** v2 uses `source_updated_at`; v1 has none, so it counts as its snapshot
+  (2026-12-09) (Andre). Newer value wins per field; `field_sources` on each golden record shows
+  which source and schema version supplied every field.
+- **Consent:** most restrictive always wins. Any v1 opt-out or v2 `revoked` makes the member
+  do-not-contact; a later `granted` does not undo it (Mei's rule).
+- **Reused IDs:** all 5 overlapping v2 `member_ref`s belong to different people than the v1
+  `member_id` (name, sex and birth year differ). They are not merged: the v2 person gets its own
+  golden record (source key `<id>@v2`), the pair goes to the review queue, and if the v2 person is
+  revoked or deceased the v1 member is held from outreach (`identity_conflict_hold`).
+- **Result on the provided data:** 110 of 112 existing golden records unchanged; 2 held; 6 new.
+- **Rollback:** set `MEMBER_V2_ENABLED=false` and restart. v2 rows are quarantined, stored v2
+  rows are excluded from the rebuild, and golden records return to exactly the v1 result
+  (tested). Flipping it back restores v2 with no re-delivery.
+
 ## Architecture note: scaling to 5M records per tenant
 
 **Ingest becomes asynchronous.** `POST /ingest` only checks the page hash, writes the raw page to

@@ -30,6 +30,7 @@ class Settings:
     seed_on_startup: bool = False
     seed_tenant: str = "sunfield"
     seed_dir: str = DEFAULT_SEED_DIR
+    member_v2_enabled: bool = True  # rollback switch for the Corvana v2 feed
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -43,4 +44,5 @@ class Settings:
             seed_on_startup=env.get("SEED_ON_STARTUP", "true").lower() == "true",
             seed_tenant=env.get("SEED_TENANT", cls.seed_tenant),
             seed_dir=env.get("SEED_DIR", DEFAULT_SEED_DIR),
+            member_v2_enabled=env.get("MEMBER_V2_ENABLED", "true").lower() == "true",
         )

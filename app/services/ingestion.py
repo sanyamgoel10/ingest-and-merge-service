@@ -15,8 +15,8 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 
 from app.domain.hashing import content_hash
-from app.domain.models import SourceVersion, ValidationResult
-from app.domain.validation import ClaimValidator, MemberValidator
+from app.domain.models import MemberRecord, SourceVersion, ValidationResult
+from app.domain.validation import ClaimValidator, Validator
 from app.persistence.unit_of_work import UnitOfWork, UnitOfWorkFactory
 from app.services.rebuild import GoldenRebuildService
 
@@ -67,8 +67,8 @@ class FeedHandler(ABC):
 class MemberFeedHandler(FeedHandler):
     kind = "members"
 
-    def __init__(self, validator: MemberValidator) -> None:
-        self.validator = validator
+    def __init__(self, validator: Validator[MemberRecord]) -> None:
+        self.validator = validator  # v1-only or VersionedMemberValidator (v1 + v2)
 
     def validate(self, raw):
         return self.validator.validate(raw)
@@ -102,8 +102,7 @@ class IngestionService:
         handler = self.handlers.get(kind)
         if handler is None:
             raise UnknownFeed(f"unknown feed '{kind}'")
-        if not isinstance(body, dict) or not isinstance(body.get("data"), list):
-            raise InvalidExport("body must be an export object with a 'data' list")
+        records = self._records(body)
 
         batch_hash = content_hash(body)
         with self.uow_factory.write(tenant) as uow:
@@ -113,7 +112,6 @@ class IngestionService:
                                                   "batch_id": existing})
                 return IngestResult("duplicate_batch", existing)
 
-            records = body["data"]
             batch_id = uow.batches.create(kind, batch_hash, len(records))
             counts = {"new": 0, "duplicate": 0, "quarantined": 0}
             for raw in records:
@@ -131,3 +129,19 @@ class IngestionService:
                                           "duplicates": result.duplicates,
                                           "quarantined": result.quarantined})
         return result
+
+    @staticmethod
+    def _records(body) -> list:
+        """v1 pages carry rows in 'data'; v2 deliveries in 'records'."""
+        if isinstance(body, dict):
+            for key in ("data", "records"):
+                if isinstance(body.get(key), list):
+                    return body[key]
+        raise InvalidExport("body must be an export object with a 'data' or 'records' list")
+
+    def rebuild_all(self, tenants: list[str]) -> None:
+        """Recompute golden records, e.g. at startup after a flag change."""
+        for tenant in tenants:
+            with self.uow_factory.write(tenant) as uow:
+                self.rebuilder.rebuild(uow)
+                uow.state.touch(rebuilt=True)

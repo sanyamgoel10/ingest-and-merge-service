@@ -9,6 +9,7 @@ from app.domain.merge import MergeEngine
 from app.domain.priority import PriorityScorer
 from app.domain.survivorship import SurvivorshipPolicy
 from app.domain.validation import ClaimValidator, MemberValidator
+from app.domain.validation_v2 import MemberV2Validator, VersionedMemberValidator
 from app.persistence.database import Database
 from app.persistence.unit_of_work import UnitOfWorkFactory
 from app.services.ingestion import ClaimFeedHandler, IngestionService, MemberFeedHandler
@@ -37,9 +38,13 @@ def build_container(settings: Settings) -> Container:
     rebuilder = GoldenRebuildService(
         MergeEngine(DemographicMatcher(), SurvivorshipPolicy()),
         PriorityScorer(settings.as_of),
+        enabled_schema_versions=frozenset({1, 2} if settings.member_v2_enabled else {1}),
     )
+    v1 = MemberValidator(max_birth_year=settings.as_of.year)
+    member_validator = VersionedMemberValidator(v1, MemberV2Validator(v1),
+                                                v2_enabled=settings.member_v2_enabled)
     ingestion = IngestionService(uow_factory, [
-        MemberFeedHandler(MemberValidator(max_birth_year=settings.as_of.year)),
+        MemberFeedHandler(member_validator),
         ClaimFeedHandler(ClaimValidator()),
     ], rebuilder)
 

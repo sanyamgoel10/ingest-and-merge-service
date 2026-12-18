@@ -13,8 +13,9 @@ class Seeder:
 
     def seed(self, tenant: str, folder: str) -> list[IngestResult]:
         root = Path(folder)
-        results = [self._load(tenant, "members", p)
-                   for p in sorted(root.glob("members_page_*.json"))]
+        member_files = sorted(root.glob("members_page_*.json")) + \
+            sorted(root.glob("v2/members_v2*.json"))
+        results = [self._load(tenant, "members", p) for p in member_files]
         claims = root / "recent_claims.json"
         if claims.exists():
             results.append(self._load(tenant, "claims", claims))

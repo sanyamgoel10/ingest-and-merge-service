@@ -13,6 +13,8 @@ services:
         value: "true"
       - key: AS_OF_DATE
         value: "2026-12-15"
+      - key: MEMBER_V2_ENABLED
+        value: "true"
       - key: API_KEYS
         sync: false
       - key: ADMIN_PASSWORD

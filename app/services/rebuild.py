@@ -12,12 +12,17 @@ class GoldenRebuildService:
     incremental, per-block version needed at 5M records.
     """
 
-    def __init__(self, engine: MergeEngine, scorer: PriorityScorer) -> None:
+    def __init__(self, engine: MergeEngine, scorer: PriorityScorer,
+                 enabled_schema_versions: frozenset[int] = frozenset({1, 2})) -> None:
         self.engine = engine
         self.scorer = scorer
+        self.enabled = enabled_schema_versions
 
     def rebuild(self, uow: UnitOfWork) -> int:
-        result = self.engine.merge(uow.tenant, uow.sources.all())
+        # Stored v2 rows are kept when v2 is switched off, just not merged:
+        # flipping the flag back on restores them with no re-delivery needed.
+        versions = [v for v in uow.sources.all() if v.record.schema_version in self.enabled]
+        result = self.engine.merge(uow.tenant, versions)
 
         claims_by_golden: dict[str, list[ClaimRecord]] = {}
         for claim in uow.claims.all():

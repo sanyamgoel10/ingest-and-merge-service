@@ -36,5 +36,6 @@ def _seed(c: Container) -> None:
     try:
         results = c.seeder.seed(c.settings.seed_tenant, c.settings.seed_dir)
         log.info("seed_complete", extra={"tenant": c.settings.seed_tenant, "records": len(results)})
+        c.ingestion.rebuild_all(c.db.tenants())
     except Exception as e:  # never crash the service on a bad seed file
         log.error("seed_failed", extra={"error": type(e).__name__})
