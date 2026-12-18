@@ -41,6 +41,7 @@ All `/v1` calls need `X-API-Key` (or `Authorization: Bearer`).
 | POST | `/v1/members/search` | Filters: `care_manager`, `open_gap`, `name`, `needs_contact_info`, paging |
 | GET | `/v1/worklist?care_manager=Dube N.` | Prioritised outreach list, with reasons per score |
 | GET | `/v1/care-managers`, `/v1/review-queue` | Care manager list; possible duplicates not auto-merged |
+| POST | `/v1/review-queue/{review_id}/resolve` | `same_person` or `different_people`; rebuilds immediately |
 | GET | `/health`, `/ready`, `/metrics` | Liveness; readiness (DB up and data loaded); Prometheus text |
 | GET | `/admin` | Minimal status page (counts, last ingest), HTTP Basic |
 
@@ -127,7 +128,7 @@ via env; HTTP Basic for the admin view. Simple, and enough for a sandbox.
 
 ## What I cut
 
-- Outcomes write-back (`POST /v1/outcomes` in the metadata) and review-queue resolution endpoints.
+- Outcomes write-back (`POST /v1/outcomes` in the metadata). No reviewer identity/audit on review decisions.
 - Incremental merge: every ingest rebuilds the tenant's golden set. Fine for 115 rows; see the
   architecture note for 5M.
 - Golden IDs are a hash of the cluster's smallest member_id, so they can change if a cluster
@@ -152,6 +153,12 @@ the v1 shape so both pass the same validation rules; `consent.outreach_status` m
   `member_id` (name, sex and birth year differ). They are not merged: the v2 person gets its own
   golden record (source key `<id>@v2`), the pair goes to the review queue, and if the v2 person is
   revoked or deceased the v1 member is held from outreach (`identity_conflict_hold`).
+- **Review queue:** `GET /v1/review-queue` lists pending items by opaque `review_id` and
+  golden ids, plus `holding_from_outreach` (held, never silently dropped; also counted as
+  `held_for_identity_review` on the admin status). `POST /v1/review-queue/{review_id}/resolve`
+  with `same_person` (merge; strictest consent applies) or `different_people` (keep apart, lift
+  the hold). Decisions are stored and survive every rebuild and replay. Owner: Andre's data
+  stewardship team.
 - **Result on the provided data:** 110 of 112 existing golden records unchanged; 2 held; 6 new.
 - **Rollback:** set `MEMBER_V2_ENABLED=false` and restart. v2 rows are quarantined, stored v2
   rows are excluded from the rebuild, and golden records return to exactly the v1 result

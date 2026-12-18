@@ -90,6 +90,11 @@ class MatchDecision(str, Enum):
     NO_MATCH = "no_match"
 
 
+class ReviewDecision(str, Enum):
+    SAME_PERSON = "same_person"
+    DIFFERENT_PEOPLE = "different_people"
+
+
 @dataclass(frozen=True)
 class ReviewItem:
     member_a: str

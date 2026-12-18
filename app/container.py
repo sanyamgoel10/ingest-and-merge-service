@@ -15,6 +15,7 @@ from app.persistence.unit_of_work import UnitOfWorkFactory
 from app.services.ingestion import ClaimFeedHandler, IngestionService, MemberFeedHandler
 from app.services.queries import MemberQueryService
 from app.services.rebuild import GoldenRebuildService
+from app.services.review import ReviewService
 from app.services.seeding import Seeder
 from app.services.status import StatusService
 
@@ -26,6 +27,7 @@ class Container:
     ingestion: IngestionService
     queries: MemberQueryService
     status: StatusService
+    review: ReviewService
     seeder: Seeder
     metrics: RequestMetrics
 
@@ -54,6 +56,7 @@ def build_container(settings: Settings) -> Container:
         ingestion=ingestion,
         queries=MemberQueryService(uow_factory),
         status=StatusService(db, uow_factory),
+        review=ReviewService(uow_factory, rebuilder),
         seeder=Seeder(ingestion),
         metrics=RequestMetrics(),
     )

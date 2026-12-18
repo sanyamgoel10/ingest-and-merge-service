@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 SAFE_KEYS = frozenset({
     "tenant", "kind", "batch_id", "records", "new", "duplicates", "quarantined",
     "request_id", "method", "route", "status", "duration_ms", "goldens", "error",
+    "decision", "review_id",
 })
 
 

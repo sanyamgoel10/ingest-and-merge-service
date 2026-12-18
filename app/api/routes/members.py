@@ -6,9 +6,10 @@ out of URLs and access logs. golden_id is an opaque hash and is URL-safe.
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import get_container, require_tenant
-from app.api.schemas import LookupRequest, SearchRequest
+from app.api.schemas import LookupRequest, ResolveRequest, SearchRequest
 from app.container import Container
 from app.services.queries import SearchFilters
+from app.services.review import ReviewNotFound
 
 router = APIRouter(prefix="/v1", tags=["members"])
 
@@ -57,4 +58,17 @@ def worklist(care_manager: str = Query(..., description="Staff name, e.g. 'Dube 
 
 @router.get("/review-queue")
 def review_queue(tenant: str = Depends(require_tenant), c: Container = Depends(get_container)):
-    return {"items": c.queries.review_queue(tenant)}
+    """Pending identity decisions. Opaque ids only; `holding_from_outreach` lists
+    golden records held until the item is resolved (held, never silently dropped)."""
+    return {"items": c.review.pending(tenant)}
+
+
+@router.post("/review-queue/{review_id}/resolve")
+def resolve_review(review_id: str, body: ResolveRequest, tenant: str = Depends(require_tenant),
+                   c: Container = Depends(get_container)):
+    """same_person: merge the pair (strictest consent applies).
+    different_people: keep apart and lift any identity hold. Rebuilds immediately."""
+    try:
+        return c.review.resolve(tenant, review_id, body.decision)
+    except ReviewNotFound:
+        raise HTTPException(404, "review item not found")

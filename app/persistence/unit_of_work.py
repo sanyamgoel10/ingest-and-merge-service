@@ -12,6 +12,7 @@ from app.persistence.database import Database
 from app.persistence.repositories import (AuditRepository, BatchRepository, ClaimRepository,
                                           GoldenRepository, LinkRepository,
                                           QuarantineRepository, ReviewRepository,
+                                          ReviewResolutionRepository,
                                           SourceRecordRepository, TenantStateRepository)
 
 
@@ -25,6 +26,7 @@ class UnitOfWork:
         self.goldens = GoldenRepository(conn, tenant)
         self.links = LinkRepository(conn, tenant)
         self.reviews = ReviewRepository(conn, tenant)
+        self.resolutions = ReviewResolutionRepository(conn, tenant)
         self.audit = AuditRepository(conn, tenant)
         self.state = TenantStateRepository(conn, tenant)
 

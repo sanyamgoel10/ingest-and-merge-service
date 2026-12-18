@@ -22,7 +22,7 @@ class GoldenRebuildService:
         # Stored v2 rows are kept when v2 is switched off, just not merged:
         # flipping the flag back on restores them with no re-delivery needed.
         versions = [v for v in uow.sources.all() if v.record.schema_version in self.enabled]
-        result = self.engine.merge(uow.tenant, versions)
+        result = self.engine.merge(uow.tenant, versions, uow.resolutions.as_map())
 
         claims_by_golden: dict[str, list[ClaimRecord]] = {}
         for claim in uow.claims.all():

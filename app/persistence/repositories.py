@@ -181,6 +181,25 @@ class ReviewRepository(TenantRepository):
             select(self.table).where(*self._where()).order_by(self.table.c.id))]
 
 
+class ReviewResolutionRepository(TenantRepository):
+    """Human identity decisions. Kept across rebuilds (never cleared)."""
+    table = t.review_resolutions
+
+    def save(self, member_a: str, member_b: str, decision: str) -> None:
+        a, b = sorted((member_a, member_b))
+        conds = (self.table.c.member_a == a, self.table.c.member_b == b)
+        if self.count(*conds):
+            self.conn.execute(self.table.update().where(*self._where(*conds))
+                              .values(decision=decision, resolved_at=_now()))
+        else:
+            self.conn.execute(insert(self.table).values(
+                tenant=self.tenant, member_a=a, member_b=b, decision=decision, resolved_at=_now()))
+
+    def as_map(self) -> dict[tuple[str, str], str]:
+        return {(r.member_a, r.member_b): r.decision
+                for r in self.conn.execute(select(self.table).where(*self._where()))}
+
+
 class AuditRepository(TenantRepository):
     table = t.merge_audit
 

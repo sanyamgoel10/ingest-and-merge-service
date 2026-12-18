@@ -61,11 +61,3 @@ class MemberQueryService:
             if g.get("care_manager"):
                 counts[g["care_manager"]] = counts.get(g["care_manager"], 0) + (not g["suppressed"])
         return [{"name": k, "active_members": v} for k, v in sorted(counts.items())]
-
-    def review_queue(self, tenant: str) -> list[dict]:
-        """Possible duplicates that were not auto-merged, as opaque golden ids."""
-        with self.uow_factory.read(tenant) as uow:
-            links = uow.links.as_map()
-            items = uow.reviews.all()
-        return [{"golden_a": links.get(r.member_a), "golden_b": links.get(r.member_b),
-                 "reason": r.reason} for r in items]

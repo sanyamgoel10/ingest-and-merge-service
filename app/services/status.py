@@ -20,6 +20,9 @@ class StatusService:
                 "suppressed_members": uow.goldens.count(g.suppressed.is_(True)),
                 "worklist_eligible": uow.goldens.count(g.score.is_not(None)),
                 "review_queue": uow.reviews.count(),
+                "held_for_identity_review": sum(
+                    "identity_conflict_hold" in g["suppression_reasons"] for g in uow.goldens.all()),
+                "review_decisions": uow.resolutions.count(),
                 "quarantined": uow.quarantine.count(),
                 "quarantine_reasons": uow.quarantine.reason_counts(),
                 "claims": uow.claims.count(),

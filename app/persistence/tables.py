@@ -77,6 +77,15 @@ review_queue = Table(
     Column("reason", String(128)),
 )
 
+review_resolutions = Table(
+    "review_resolutions", metadata,
+    Column("tenant", String(64), primary_key=True),
+    Column("member_a", String(64), primary_key=True),
+    Column("member_b", String(64), primary_key=True),
+    Column("decision", String(32), nullable=False),
+    Column("resolved_at", DateTime(timezone=True), nullable=False),
+)
+
 merge_audit = Table(
     "merge_audit", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),

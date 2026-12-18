@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field, model_validator
 
+from app.domain.models import ReviewDecision
+
 
 class LookupRequest(BaseModel):
     member_id: str | None = None
@@ -10,6 +12,10 @@ class LookupRequest(BaseModel):
         if not (self.member_id or self.golden_id):
             raise ValueError("provide member_id or golden_id")
         return self
+
+
+class ResolveRequest(BaseModel):
+    decision: ReviewDecision
 
 
 class SearchRequest(BaseModel):
