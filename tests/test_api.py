@@ -102,6 +102,19 @@ def test_logs_contain_no_member_data(client, container, caplog):
         assert needle not in out
 
 
+def test_root_shows_starting_page_until_data_is_loaded(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.core.config import Settings
+    from app.main import create_app
+    app = create_app(Settings(database_url=f"sqlite:///{tmp_path}/r.db", seed_on_startup=True,
+                              seed_dir=str(tmp_path)))  # empty dir -> nothing loads
+    with TestClient(app) as c:
+        r = c.get("/", follow_redirects=False)
+        assert r.status_code == 503 and "starting up" in r.text
+        assert 'http-equiv="refresh"' in r.text
+        assert c.get("/ready").status_code == 503
+
+
 def test_health_ready_admin(client):
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 307 and root.headers["location"] == "/docs"
