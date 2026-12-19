@@ -1,7 +1,7 @@
 import secrets
 
-from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi import Depends, HTTPException, Request, Security
+from fastapi.security import APIKeyHeader, HTTPBasic, HTTPBasicCredentials
 
 from app.container import Container
 
@@ -10,9 +10,13 @@ def get_container(request: Request) -> Container:
     return request.app.state.container
 
 
-def require_tenant(request: Request, c: Container = Depends(get_container)) -> str:
+# Declared as a security scheme so /docs shows an Authorize button.
+_api_key = APIKeyHeader(name="x-api-key", auto_error=False)
+
+
+def require_tenant(request: Request, key: str | None = Security(_api_key),
+                   c: Container = Depends(get_container)) -> str:
     """The tenant comes only from the API key, never from the URL or body."""
-    key = request.headers.get("x-api-key")
     auth = request.headers.get("authorization", "")
     if not key and auth.lower().startswith("bearer "):
         key = auth[7:].strip()

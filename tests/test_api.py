@@ -123,3 +123,19 @@ def test_health_ready_admin(client):
     assert client.get("/ready").status_code == 200
     assert client.get("/admin").status_code == 401
     assert client.get("/admin", auth=ADMIN).status_code == 200
+
+
+def test_docs_offer_api_key_authorize_on_tenant_routes(client):
+    spec = client.get("/openapi.json").json()
+    assert spec["components"]["securitySchemes"]["APIKeyHeader"]["name"] == "x-api-key"
+    for path, methods in spec["paths"].items():
+        if path.startswith("/v1/") and not path.startswith("/v1/admin"):
+            assert all(op["security"] == [{"APIKeyHeader": []}] for op in methods.values()), path
+
+
+def test_key_accepted_as_header_or_bearer_and_rejected_otherwise(client):
+    url = "/v1/care-managers"
+    assert client.get(url, headers={"x-api-key": "k-sun"}).status_code == 200
+    assert client.get(url, headers={"Authorization": "Bearer k-sun"}).status_code == 200
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"x-api-key": "wrong"}).status_code == 401
